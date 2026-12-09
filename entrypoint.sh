@@ -68,19 +68,14 @@ fi
 
 echo "${EXCLUDE}" > /tmp/fd_exclude_file
 
-declare -a FD_CMD_PARAMS_ARRAY
-if [ -n "${FD_CMD_PARAMS}" ]; then
-  while IFS= read -r -d '' t; do FD_CMD_PARAMS_ARRAY+=("$t"); done \
-    < <(printf '%s' "${FD_CMD_PARAMS}" | xargs printf '%s\0')
-fi
+# Split the list inputs exactly like upstream's unquoted expansion (whitespace split + glob).
+# Nothing inside the values is evaluated, so this is not injectable.
+# shellcheck disable=SC2206
+FD_CMD_PARAMS_ARRAY=(${FD_CMD_PARAMS})
+# shellcheck disable=SC2206
+SEARCH_PATHS_ARRAY=(${SEARCH_PATHS})
 
-declare -a SEARCH_PATHS_ARRAY
-if [ -n "${SEARCH_PATHS}" ]; then
-  while IFS= read -r -d '' t; do SEARCH_PATHS_ARRAY+=("$t"); done \
-    < <(printf '%s' "${SEARCH_PATHS}" | xargs printf '%s\0')
-fi
-
-mapfile -d '' MARKDOWN_FILE_ARRAY < <(fd "${FD_CMD_PARAMS_ARRAY[@]}" --ignore-file /tmp/fd_exclude_file "${SEARCH_PATHS_ARRAY[@]}")
+mapfile -d '' MARKDOWN_FILE_ARRAY < <(fd ${FD_CMD_PARAMS_ARRAY[@]+"${FD_CMD_PARAMS_ARRAY[@]}"} --ignore-file /tmp/fd_exclude_file ${SEARCH_PATHS_ARRAY[@]+"${SEARCH_PATHS_ARRAY[@]}"})
 
 print_info "Running: markdown-link-check ${MARKDOWN_LINK_CHECK_CMD_PARAMS[*]} ${MARKDOWN_FILE_ARRAY[*]}"
 markdown-link-check "${MARKDOWN_LINK_CHECK_CMD_PARAMS[@]}" "${MARKDOWN_FILE_ARRAY[@]}"
